@@ -1,5 +1,6 @@
 import re
 import csv
+import io
 
 
 def extract_visits(transcript):
@@ -26,7 +27,18 @@ def export_csv(report, filename):
         writer = csv.DictWriter(file, fieldnames=report.keys())
         writer.writeheader()
         writer.writerow(report)
+def generate_csv(report):
+    output = io.StringIO()
 
-report = build_report(transcript)
-print(report)
-export_csv(report, "activity_report.csv")
+    writer = csv.DictWriter(output, fieldnames=report.keys())
+    writer.writeheader()
+    writer.writerow(report)
+
+    return output.getvalue()     
+
+if __name__ == "__main__":
+    transcript = "We had 16 visits and 3 volunteers. Next action: Confirm equipment."
+    report = build_report(transcript)
+    print(report)
+    print(generate_csv(report))
+    export_csv(report, "activity_report.csv")
