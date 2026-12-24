@@ -12,16 +12,20 @@ app = FastAPI()
 @app.get("/")
 def home():
     return {"message": "Community Action API is running"}
+
 class TranscriptRequest(BaseModel):
     transcript: str = Field(min_length=1, max_length=5000)
 class ReportResponse(BaseModel):
     visits: int | None
     volunteers: int | None
     follow_up: str | None
+class TranscriptionResponse(BaseModel):
+    transcript: str
+    report: ReportResponse
 class ExportRequest(BaseModel):
     report: ReportResponse
     reviewed: bool = False
-@app.post("/reports/transcribe")
+@app.post("/reports/transcribe", response_model=TranscriptionResponse)
 def transcribe_report(audio: UploadFile = File(...)):
     data = audio.file.read(10 * 1024 * 1024 + 1)
 
