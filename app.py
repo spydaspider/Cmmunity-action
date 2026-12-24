@@ -3,6 +3,9 @@ from pydantic import BaseModel, Field
 from report import build_report, generate_csv
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import Response
+from fastapi import UploadFile, File
+from transcribe import transcribe_audio
+from io import BytesIO
 app = FastAPI()
 
 
@@ -18,7 +21,19 @@ class ReportResponse(BaseModel):
 class ExportRequest(BaseModel):
     report: ReportResponse
     reviewed: bool = False
+@app.post("/reports/transcribe")
+def transcribe_report(audio: UploadFile = File(...)):
+    data = audio.file.read(10 * 1024 * 1024 + 1)
 
+    if not data or len(data) > 10 * 1024 * 1024:
+        raise HTTPException(400, "Upload an audio file under 10 MB")
+
+    transcript = transcribe_audio(BytesIO(data))
+
+    return {
+        "transcript": transcript,
+        "report": build_report(transcript)
+    }
 @app.post("/reports/preview", response_model=ReportResponse)
 def preview_report(request: TranscriptRequest):
     return build_report(request.transcript)
