@@ -2,8 +2,14 @@ from faster_whisper import WhisperModel
 from report import build_report
 from functools import lru_cache
 @lru_cache(maxsize=1)
+@lru_cache(maxsize=1)
+@lru_cache(maxsize=1)
 def get_model():
-    return WhisperModel("base.en", device="cpu", compute_type="int8")
+    return WhisperModel(
+        "small.en",
+        device="cpu",
+        compute_type="int8"
+    )
 def transcribe_audio(file_path):
     model = get_model()
     segments, info = model.transcribe(file_path, language="en")

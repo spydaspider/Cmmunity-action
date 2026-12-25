@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 
 function App() {
   const [audio, setAudio] = useState(null);
@@ -8,7 +8,22 @@ function App() {
   const [error, setError] = useState('');
   const [recording, setRecording] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [audioUrl, setAudioUrl] = useState('');
   const recorderRef = useRef(null);
+
+  //Use Effect to make users listen to their recording
+
+  useEffect(() => {
+  if (!audio) {
+    setAudioUrl('');
+    return;
+  }
+
+  const url = URL.createObjectURL(audio);
+  setAudioUrl(url);
+
+  return () => URL.revokeObjectURL(url);
+}, [audio]);
 
   async function startRecording() {
     let stream;
@@ -169,6 +184,7 @@ function App() {
       </div>
 
       {audio && <p>Selected: {audio.name}</p>}
+      {audioUrl && <audio controls src={audioUrl} />}
 
       <button onClick={handleTranscribe} disabled={!audio || busy}>
         {loading ? 'Transcribing...' : 'Transcribe'}
