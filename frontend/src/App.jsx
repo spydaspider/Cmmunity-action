@@ -264,28 +264,34 @@ function App() {
     (total, report) => total + (report.volunteers ?? 0),
     0
   );
+  // Delete a saved report
   async function deleteSavedReport(reportId) {
-  const confirmed = window.confirm(
-    'Permanently delete this report?'
-  );
+    if (busy) return;
 
-  if (!confirmed) return;
+    const confirmed = window.confirm(
+      'Permanently delete this report?'
+    );
 
-  try {
-    const response = await fetch(`/reports/${reportId}`, {
-      method: 'DELETE'
-    });
+    if (!confirmed) return;
 
-    if (!response.ok) {
-      throw new Error('Failed to delete report');
+    setError('');
+
+    try {
+      const response = await fetch(`/reports/${reportId}`, {
+        method: 'DELETE'
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete report');
+      }
+
+      if (savedId === reportId) resetReport();
+      await loadReports();
+    } catch (err) {
+      setError(err.message);
     }
-
-    if (savedId === reportId) resetReport();
-    await loadReports();
-  } catch (err) {
-    setError(err.message);
   }
-}
+
   return (
     <main>
       <h1>Community Action</h1>
@@ -344,15 +350,26 @@ function App() {
 
           <h2>Review your report</h2>
           <label htmlFor="activity-name">Activity name</label>
-<input
-  id="activity-name"
-  type="text"
-  maxLength={120}
-  placeholder="e.g. Community Food Distribution"
-  value={result.report.activity_name ?? ''}
-  onChange={e => updateReport('activity_name', e.target.value)}
-  disabled={locked}
-/>
+          <input
+            id="activity-name"
+            type="text"
+            maxLength={120}
+            placeholder="e.g. Community Food Distribution"
+            value={result.report.activity_name ?? ''}
+            onChange={e => updateReport('activity_name', e.target.value)}
+            disabled={locked}
+          />
+
+          <label htmlFor="activity-date">Activity date</label>
+          <input
+            id="activity-date"
+            type="date"
+            value={result.report.activity_date ?? ''}
+            onChange={e => updateReport(
+              'activity_date', e.target.value || null
+            )}
+            disabled={locked}
+          />
 
           <label htmlFor="visits">Visits</label>
           <input
@@ -442,19 +459,19 @@ function App() {
         </div>
 
         {reports.map(report => (
-          
           <article key={report.id}>
             <h3>{report.activity_name || `Report #${report.id}`}</h3>
+            <p>Activity date: {report.activity_date ?? 'Not recorded'}</p>
             <p>Visits: {report.visits ?? 'Not recorded'}</p>
             <p>Volunteers: {report.volunteers ?? 'Not recorded'}</p>
             <p>Follow-up: {report.follow_up ?? 'Not recorded'}</p>
             <p>Created: {report.created_at} UTC</p>
             <button
-  onClick={() => deleteSavedReport(report.id)}
-  disabled={busy}
->
-  Delete Report
-</button>
+              onClick={() => deleteSavedReport(report.id)}
+              disabled={busy}
+            >
+              Delete Report
+            </button>
           </article>
         ))}
       </section>

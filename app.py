@@ -6,6 +6,7 @@ from io import BytesIO
 from report import build_report, generate_csv
 from transcribe import transcribe_audio
 from database import save_report, get_reports, delete_report
+from datetime import date
 
 app = FastAPI()
 
@@ -20,6 +21,7 @@ class ReportResponse(BaseModel):
     volunteers: int | None = Field(ge=0)
     follow_up: str | None
     activity_name: str | None = Field(default=None, max_length=120)
+    activity_date: date | None = None
 
 
 class TranscriptionResponse(BaseModel):
@@ -66,7 +68,7 @@ def create_report(request: ExportRequest):
     if not request.reviewed:
         raise HTTPException(400, "Please review the report first")
 
-    report_id = save_report(request.report.model_dump())
+    report_id = save_report(request.report.model_dump(mode="json"))
 
     return {
         "id": report_id,
