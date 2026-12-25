@@ -1,17 +1,16 @@
-from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi import FastAPI, HTTPException, UploadFile, File, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from io import BytesIO
+from datetime import date
 
-from report import build_report, generate_csv
+from report import build_report, generate_csv, generate_monthly_csv
 from transcribe import transcribe_audio
 from database import save_report, get_reports, delete_report
-from datetime import date
 
 app = FastAPI()
 
 
-# Request and response models
 class TranscriptRequest(BaseModel):
     transcript: str = Field(min_length=1, max_length=5000)
 
@@ -34,13 +33,11 @@ class ExportRequest(BaseModel):
     reviewed: bool = False
 
 
-# Home
 @app.get("/")
 def home():
     return {"message": "Community Action API is running"}
 
 
-# Transcribe audio
 @app.post("/reports/transcribe", response_model=TranscriptionResponse)
 def transcribe_report(audio: UploadFile = File(...)):
     data = audio.file.read(10 * 1024 * 1024 + 1)
@@ -56,13 +53,11 @@ def transcribe_report(audio: UploadFile = File(...)):
     }
 
 
-# Preview a report
 @app.post("/reports/preview", response_model=ReportResponse)
 def preview_report(request: TranscriptRequest):
     return build_report(request.transcript)
 
 
-# Save a reviewed report
 @app.post("/reports/save", status_code=201)
 def create_report(request: ExportRequest):
     if not request.reviewed:
@@ -76,13 +71,11 @@ def create_report(request: ExportRequest):
     }
 
 
-# Retrieve saved reports
 @app.get("/reports")
 def list_reports():
     return get_reports()
 
 
-# Delete a report
 @app.delete("/reports/{report_id}")
 def remove_report(report_id: int):
     if not delete_report(report_id):
@@ -91,18 +84,38 @@ def remove_report(report_id: int):
     return {"message": "Report deleted successfully"}
 
 
-# Export report as CSV
 @app.post("/reports/export")
 def export_report(request: ExportRequest):
     if not request.reviewed:
         raise HTTPException(400, "Please review the report first")
 
-    csv_data = generate_csv(request.report.model_dump())
+    csv_data = generate_csv(request.report.model_dump(mode="json"))
 
     return Response(
         content=csv_data,
         media_type="text/csv",
         headers={
             "Content-Disposition": 'attachment; filename="activity_report.csv"'
+        }
+    )
+
+
+# Export all reports for a selected month
+@app.get("/reports/monthly-export")
+def monthly_export(
+    month: str = Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
+):
+    reports = [
+        report for report in get_reports()
+        if (report.get("activity_date") or "").startswith(month + "-")
+    ]
+
+    csv_data = generate_monthly_csv(reports)
+
+    return Response(
+        content=csv_data,
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": f'attachment; filename="monthly-report-{month}.csv"'
         }
     )

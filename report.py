@@ -74,6 +74,31 @@ def generate_csv(report):
     writer.writerow(report)
     return output.getvalue()
 
+def generate_monthly_csv(reports):
+    output = io.StringIO()
+
+    fields = [
+        "activity_date", "activity_name",
+        "visits", "volunteers", "follow_up"
+    ]
+
+    writer = csv.DictWriter(output, fieldnames=fields)
+    writer.writeheader()
+
+    for report in reports:
+        row = {field: report.get(field) for field in fields}
+
+        # Prevent spreadsheet formula injection
+        for field, value in row.items():
+            if isinstance(value, str) and value.lstrip().startswith(
+                ("=", "+", "-", "@")
+            ):
+                row[field] = "'" + value
+
+        writer.writerow(row)
+
+    return output.getvalue()
+
 
 if __name__ == "__main__":
     transcript = "Community gardening section. We had 15 visits and 5 volunteers. Next action. Purchase gardening tools."

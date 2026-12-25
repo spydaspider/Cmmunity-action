@@ -12,6 +12,7 @@ function App() {
   const [saving, setSaving] = useState(false);
   const [savedId, setSavedId] = useState(null);
   const [reports, setReports] = useState([]);
+  const [selectedMonth, setSelectedMonth] = useState('');
 
   const recorderRef = useRef(null);
   const busy = recording || loading || starting || saving;
@@ -23,7 +24,6 @@ function App() {
       setAudioUrl('');
       return;
     }
-
     const url = URL.createObjectURL(audio);
     setAudioUrl(url);
 
@@ -254,13 +254,20 @@ function App() {
     }
   }
 
+  // Filter reports by the selected activity month
+  const filteredReports = selectedMonth
+    ? reports.filter(report =>
+        report.activity_date?.startsWith(selectedMonth + '-')
+      )
+    : reports;
+
   // Dashboard calculations
-  const totalVisits = reports.reduce(
+  const totalVisits = filteredReports.reduce(
     (total, report) => total + (report.visits ?? 0),
     0
   );
 
-  const totalVolunteers = reports.reduce(
+  const totalVolunteers = filteredReports.reduce(
     (total, report) => total + (report.volunteers ?? 0),
     0
   );
@@ -287,6 +294,34 @@ function App() {
 
       if (savedId === reportId) resetReport();
       await loadReports();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+  // Export the selected month
+  async function exportMonthlyReport() {
+    if (!selectedMonth || busy) return;
+
+    setError('');
+
+    try {
+      const response = await fetch(
+        `/reports/monthly-export?month=${encodeURIComponent(selectedMonth)}`
+      );
+
+      if (!response.ok) {
+        throw new Error('Monthly export failed');
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `monthly-report-${selectedMonth}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
     } catch (err) {
       setError(err.message);
     }
@@ -446,6 +481,27 @@ function App() {
 
       <section>
         <h2>Report History</h2>
+        <label htmlFor="month">Filter by activity month</label>
+        <input
+          id="month"
+          type="month"
+          value={selectedMonth}
+          onChange={e => setSelectedMonth(e.target.value)}
+        />
+        <button onClick={() => setSelectedMonth('')}>
+          Show All Reports
+        </button>
+
+        <button
+          onClick={exportMonthlyReport}
+          disabled={!selectedMonth || busy}
+        >
+          Download Monthly CSV
+        </button>
+
+        {selectedMonth && (
+          <p>Showing activities in {selectedMonth}. Undated reports are excluded.</p>
+        )}
 
         <button onClick={loadReports} disabled={busy}>
           Load Reports
@@ -453,12 +509,14 @@ function App() {
 
         <div>
           <h3>Activity Overview</h3>
-          <p>Total reports: {reports.length}</p>
+          <p>Total reports: {filteredReports.length}</p>
           <p>Total recorded visits: {totalVisits}</p>
           <p>Volunteer participations: {totalVolunteers}</p>
         </div>
 
-        {reports.map(report => (
+        {filteredReports.length === 0 && <p>No reports found.</p>}
+
+        {filteredReports.map(report => (
           <article key={report.id}>
             <h3>{report.activity_name || `Report #${report.id}`}</h3>
             <p>Activity date: {report.activity_date ?? 'Not recorded'}</p>
