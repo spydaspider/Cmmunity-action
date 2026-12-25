@@ -17,12 +17,14 @@ def init_db():
 def save_report(report):
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.execute("""
-            INSERT INTO reports (visits, volunteers, follow_up)
-            VALUES (?, ?, ?)
+            INSERT INTO reports (
+                visits, volunteers, follow_up, activity_name
+            ) VALUES (?, ?, ?, ?)
         """, (
             report["visits"],
             report["volunteers"],
-            report["follow_up"]
+            report["follow_up"],
+            report.get("activity_name")
         ))
         return cursor.lastrowid
 def get_reports():
@@ -32,6 +34,19 @@ def get_reports():
             "SELECT * FROM reports ORDER BY id DESC"
         ).fetchall()
         return [dict(row) for row in rows]
+def add_activity_name_column():
+    with sqlite3.connect(DB_PATH) as conn:
+        columns = {
+            row[1] for row in conn.execute(
+                "PRAGMA table_info(reports)"
+            )
+        }
+
+        if "activity_name" not in columns:
+            conn.execute(
+                "ALTER TABLE reports ADD COLUMN activity_name TEXT"
+            )
 if __name__ == "__main__":
     init_db()
-    print("Database created successfully")
+    add_activity_name_column()
+    print("Database updated successfully")

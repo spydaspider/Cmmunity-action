@@ -20,6 +20,7 @@ class ReportResponse(BaseModel):
     visits: int | None = Field(ge=0)
     volunteers: int | None = Field(ge=0)
     follow_up: str | None
+    activity_name: str | None = Field(default=None, max_length=120)
 class TranscriptionResponse(BaseModel):
     transcript: str
     report: ReportResponse
