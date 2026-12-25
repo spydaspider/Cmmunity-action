@@ -16,8 +16,8 @@ def home():
 class TranscriptRequest(BaseModel):
     transcript: str = Field(min_length=1, max_length=5000)
 class ReportResponse(BaseModel):
-    visits: int | None
-    volunteers: int | None
+    visits: int | None = Field(ge=0)
+    volunteers: int | None = Field(ge=0)
     follow_up: str | None
 class TranscriptionResponse(BaseModel):
     transcript: str
