@@ -6,7 +6,7 @@ from fastapi.responses import Response
 from fastapi import UploadFile, File
 from transcribe import transcribe_audio
 from io import BytesIO
-from database import save_report 
+from database import save_report, get_reports 
 app = FastAPI()
 
 
@@ -26,6 +26,7 @@ class TranscriptionResponse(BaseModel):
 class ExportRequest(BaseModel):
     report: ReportResponse
     reviewed: bool = False
+    #save reports
 @app.post("/reports/save", status_code=201)
 def create_report(request: ExportRequest):
     if not request.reviewed:
@@ -37,6 +38,10 @@ def create_report(request: ExportRequest):
         "id": report_id,
         "message": "Report saved successfully"
     }
+#get reports
+@app.get("/reports")
+def list_reports():
+    return get_reports()
 @app.post("/reports/transcribe", response_model=TranscriptionResponse)
 def transcribe_report(audio: UploadFile = File(...)):
     data = audio.file.read(10 * 1024 * 1024 + 1)

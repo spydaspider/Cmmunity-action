@@ -9,6 +9,8 @@ function App() {
   const [recording, setRecording] = useState(false);
   const [starting, setStarting] = useState(false);
   const [audioUrl, setAudioUrl] = useState('');
+  const [saving, setSaving] = useState(false);
+const [savedId, setSavedId] = useState(null);
   const recorderRef = useRef(null);
 
   //Use Effect to make users listen to their recording
@@ -153,6 +155,33 @@ function App() {
   }
 
   const busy = recording || loading || starting;
+
+  async function saveReport() {
+  if (!result || !reviewed || saving || savedId) return;
+
+  setSaving(true);
+  setError('');
+
+  try {
+    const response = await fetch('/reports/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        report: result.report,
+        reviewed
+      })
+    });
+
+    if (!response.ok) throw new Error('Failed to save report');
+
+    const data = await response.json();
+    setSavedId(data.id);
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setSaving(false);
+  }
+}
 
   return (
     <main>
