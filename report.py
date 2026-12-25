@@ -14,7 +14,7 @@ def extract_volunteers(transcript):
     match = re.search(r"(\d+)\s+volunteers\b", transcript)
     return int(match.group(1)) if match else None
 def extract_follow_up(transcript):
-    match = re.search(r"\bnext action\b\s*:?\s*(.+)", transcript, re.IGNORECASE)
+    match = re.search(r"\bnext action\b\s*[:.,-]?\s*(.+)", transcript, re.IGNORECASE)
     return match.group(1).strip() if match else None
 def build_report(transcript):
     return {
