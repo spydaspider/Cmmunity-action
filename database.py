@@ -46,6 +46,15 @@ def add_activity_name_column():
             conn.execute(
                 "ALTER TABLE reports ADD COLUMN activity_name TEXT"
             )
+def delete_report(report_id):
+    with sqlite3.connect(DB_PATH) as conn:
+        cursor = conn.execute(
+            "DELETE FROM reports WHERE id = ?",
+            (report_id,)
+        )
+        return cursor.rowcount > 0
+
+    
 if __name__ == "__main__":
     init_db()
     add_activity_name_column()
