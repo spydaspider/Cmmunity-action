@@ -264,7 +264,28 @@ function App() {
     (total, report) => total + (report.volunteers ?? 0),
     0
   );
+  async function deleteSavedReport(reportId) {
+  const confirmed = window.confirm(
+    'Permanently delete this report?'
+  );
 
+  if (!confirmed) return;
+
+  try {
+    const response = await fetch(`/reports/${reportId}`, {
+      method: 'DELETE'
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to delete report');
+    }
+
+    if (savedId === reportId) resetReport();
+    await loadReports();
+  } catch (err) {
+    setError(err.message);
+  }
+}
   return (
     <main>
       <h1>Community Action</h1>
@@ -421,12 +442,19 @@ function App() {
         </div>
 
         {reports.map(report => (
+          
           <article key={report.id}>
             <h3>{report.activity_name || `Report #${report.id}`}</h3>
             <p>Visits: {report.visits ?? 'Not recorded'}</p>
             <p>Volunteers: {report.volunteers ?? 'Not recorded'}</p>
             <p>Follow-up: {report.follow_up ?? 'Not recorded'}</p>
             <p>Created: {report.created_at} UTC</p>
+            <button
+  onClick={() => deleteSavedReport(report.id)}
+  disabled={busy}
+>
+  Delete Report
+</button>
           </article>
         ))}
       </section>
