@@ -327,212 +327,218 @@ function App() {
     }
   }
 
+  
   return (
     <main>
-      <h1>Community Action</h1>
-      <p>Turn your voice notes into activity reports.</p>
+      <header className="hero">
+        <div>
+          <h1>Community Action</h1>
+          <p>Less paperwork. More time for your community.</p>
+        </div>
+        <span className="local-badge">● Local workspace</span>
+      </header>
 
-      <label htmlFor="audio">
-        Upload a voice recording
-      </label>
+      <div className="workspace">
+        <div className="capture-column">
+          <section className="voice-card">
+            <span className="eyebrow">01 / CAPTURE</span>
+            <h2>New voice note</h2>
+            <p>Record an activity or upload an existing voice note.</p>
 
-      <input
-        id="audio"
-        type="file"
-        accept="audio/*,.m4a"
-        disabled={busy}
-        onChange={e => {
-          setAudio(e.target.files[0] ?? null);
-          resetReport();
-          setError('');
-        }}
-      />
+            <label htmlFor="audio">Upload a recording</label>
+            <input
+              id="audio"
+              type="file"
+              accept="audio/*,.m4a"
+              disabled={busy}
+              onChange={e => {
+                setAudio(e.target.files[0] ?? null);
+                resetReport();
+                setError('');
+              }}
+            />
 
-      <div style={{ marginTop: '16px' }}>
-        <button
-          onClick={startRecording}
-          disabled={busy}
-        >
-          {starting ? 'Requesting microphone...' : 'Start recording'}
-        </button>
+            <div className="recording-actions">
+              <button
+                className="record-button"
+                onClick={startRecording}
+                disabled={busy}
+              >
+                {starting ? 'Requesting microphone...' : '● Start recording'}
+              </button>
+              <button onClick={stopRecording} disabled={!recording}>
+                Stop
+              </button>
+            </div>
 
-        <button
-          onClick={stopRecording}
-          disabled={!recording}
-        >
-          Stop recording
-        </button>
+            {recording && <p role="status">🔴 Recording...</p>}
+            {audio && <p>Selected: {audio.name}</p>}
+            {audioUrl && <audio controls src={audioUrl} />}
 
-        {recording && <p role="status">🔴 Recording...</p>}
-      </div>
+            <button
+              className="transcribe-button"
+              onClick={handleTranscribe}
+              disabled={!audio || busy}
+            >
+              {loading ? 'Transcribing...' : 'Transcribe voice note'}
+            </button>
+          </section>
 
-      {audio && <p>Selected: {audio.name}</p>}
-      {audioUrl && <audio controls src={audioUrl} />}
+          {error && <p role="alert">{error}</p>}
 
-      <button
-        onClick={handleTranscribe}
-        disabled={!audio || busy}
-      >
-        {loading ? 'Transcribing...' : 'Transcribe'}
-      </button>
+          {result && (
+            <section className="review-card">
+              <span className="eyebrow">02 / REVIEW</span>
+              <h2>Check your report</h2>
 
-      {error && <p role="alert">{error}</p>}
+              <div className="transcript-box">
+                <h3>Transcript</h3>
+                <p>{result.transcript}</p>
+              </div>
 
-      {result && (
-        <section>
-          <h2>Transcript</h2>
-          <p>{result.transcript}</p>
-
-          <h2>Review your report</h2>
-          <label htmlFor="activity-name">Activity name</label>
-          <input
-            id="activity-name"
-            type="text"
-            maxLength={120}
-            placeholder="e.g. Community Food Distribution"
-            value={result.report.activity_name ?? ''}
-            onChange={e => updateReport('activity_name', e.target.value)}
-            disabled={locked}
-          />
-
-          <label htmlFor="activity-date">Activity date</label>
-          <input
-            id="activity-date"
-            type="date"
-            value={result.report.activity_date ?? ''}
-            onChange={e => updateReport(
-              'activity_date', e.target.value || null
-            )}
-            disabled={locked}
-          />
-
-          <label htmlFor="visits">Visits</label>
-          <input
-            id="visits"
-            type="number"
-            min="0"
-            value={result.report.visits ?? ''}
-            onChange={e => updateReport(
-              'visits',
-              e.target.value === '' ? null : Number(e.target.value)
-            )}
-            disabled={locked}
-          />
-
-          <label htmlFor="volunteers">Volunteers</label>
-          <input
-            id="volunteers"
-            type="number"
-            min="0"
-            value={result.report.volunteers ?? ''}
-            onChange={e => updateReport(
-              'volunteers',
-              e.target.value === '' ? null : Number(e.target.value)
-            )}
-            disabled={locked}
-          />
-
-          <label htmlFor="follow-up">Follow-up action</label>
-          <textarea
-            id="follow-up"
-            value={result.report.follow_up ?? ''}
-            onChange={e => updateReport(
-              'follow_up',
-              e.target.value
-            )}
-            disabled={locked}
-          />
-
-          <div style={{ marginTop: '20px' }}>
-            <label>
+              <label htmlFor="activity-name">Activity name</label>
               <input
-                type="checkbox"
-                checked={reviewed}
-                onChange={e => setReviewed(e.target.checked)}
+                id="activity-name"
+                type="text"
+                maxLength={120}
+                value={result.report.activity_name ?? ''}
+                onChange={e => updateReport('activity_name', e.target.value)}
                 disabled={locked}
               />
-              I have reviewed and confirmed this report.
-            </label>
-          </div>
 
-          <button
-            onClick={exportReport}
-            disabled={!reviewed || busy}
-          >
-            Export CSV
-          </button>
+              <label htmlFor="activity-date">Activity date</label>
+              <input
+                id="activity-date"
+                type="date"
+                value={result.report.activity_date ?? ''}
+                onChange={e => updateReport('activity_date', e.target.value || null)}
+                disabled={locked}
+              />
 
-          <button
-            onClick={saveReport}
-            disabled={!reviewed || busy || savedId !== null}
-          >
-            {saving
-              ? 'Saving...'
-              : savedId !== null
-              ? 'Report Saved'
-              : 'Save Report'}
-          </button>
+              <div className="count-fields">
+                <div>
+                  <label htmlFor="visits">Visits</label>
+                  <input
+                    id="visits"
+                    type="number"
+                    min="0"
+                    value={result.report.visits ?? ''}
+                    onChange={e => updateReport(
+                      'visits',
+                      e.target.value === '' ? null : Number(e.target.value)
+                    )}
+                    disabled={locked}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="volunteers">Volunteers</label>
+                  <input
+                    id="volunteers"
+                    type="number"
+                    min="0"
+                    value={result.report.volunteers ?? ''}
+                    onChange={e => updateReport(
+                      'volunteers',
+                      e.target.value === '' ? null : Number(e.target.value)
+                    )}
+                    disabled={locked}
+                  />
+                </div>
+              </div>
 
-          {savedId !== null && (
-            <p>Report #{savedId} saved successfully.</p>
+              <label htmlFor="follow-up">Follow-up action</label>
+              <textarea
+                id="follow-up"
+                value={result.report.follow_up ?? ''}
+                onChange={e => updateReport('follow_up', e.target.value)}
+                disabled={locked}
+              />
+
+              <label className="review-confirmation">
+                <input
+                  type="checkbox"
+                  checked={reviewed}
+                  onChange={e => setReviewed(e.target.checked)}
+                  disabled={locked}
+                />
+                I have reviewed and confirmed this report.
+              </label>
+
+              <button onClick={exportReport} disabled={!reviewed || busy}>
+                Export CSV
+              </button>
+              <button
+                onClick={saveReport}
+                disabled={!reviewed || busy || savedId !== null}
+              >
+                {saving ? 'Saving...' : savedId !== null ? 'Report saved' : 'Save report'}
+              </button>
+
+              {savedId !== null && (
+                <p role="status">Report #{savedId} saved successfully.</p>
+              )}
+            </section>
           )}
-        </section>
-      )}
-
-      <section>
-        <h2>Report History</h2>
-        <label htmlFor="month">Filter by activity month</label>
-        <input
-          id="month"
-          type="month"
-          value={selectedMonth}
-          onChange={e => setSelectedMonth(e.target.value)}
-        />
-        <button onClick={() => setSelectedMonth('')}>
-          Show All Reports
-        </button>
-
-        <button
-          onClick={exportMonthlyReport}
-          disabled={!selectedMonth || busy}
-        >
-          Download Monthly CSV
-        </button>
-
-        {selectedMonth && (
-          <p>Showing activities in {selectedMonth}. Undated reports are excluded.</p>
-        )}
-
-        <button onClick={loadReports} disabled={busy}>
-          Load Reports
-        </button>
-
-        <div>
-          <h3>Activity Overview</h3>
-          <p>Total reports: {filteredReports.length}</p>
-          <p>Total recorded visits: {totalVisits}</p>
-          <p>Volunteer participations: {totalVolunteers}</p>
         </div>
 
-        {filteredReports.length === 0 && <p>No reports found.</p>}
+        <section className="history-card">
+          <span className="eyebrow">03 / IMPACT</span>
+          <h2>Activity overview</h2>
 
-        {filteredReports.map(report => (
-          <article key={report.id}>
-            <h3>{report.activity_name || `Report #${report.id}`}</h3>
-            <p>Activity date: {report.activity_date ?? 'Not recorded'}</p>
-            <p>Visits: {report.visits ?? 'Not recorded'}</p>
-            <p>Volunteers: {report.volunteers ?? 'Not recorded'}</p>
-            <p>Follow-up: {report.follow_up ?? 'Not recorded'}</p>
-            <p>Created: {report.created_at} UTC</p>
+          <div className="metrics">
+            <div><strong>{filteredReports.length}</strong><span>Reports</span></div>
+            <div><strong>{totalVisits}</strong><span>Recorded visits</span></div>
+            <div><strong>{totalVolunteers}</strong><span>Volunteer participations</span></div>
+          </div>
+
+          <div className="filter-bar">
+            <label htmlFor="month">Activity month</label>
+            <input
+              id="month"
+              type="month"
+              value={selectedMonth}
+              onChange={e => setSelectedMonth(e.target.value)}
+            />
+            <button onClick={() => setSelectedMonth('')}>All reports</button>
             <button
-              onClick={() => deleteSavedReport(report.id)}
-              disabled={busy}
+              onClick={exportMonthlyReport}
+              disabled={!selectedMonth || busy}
             >
-              Delete Report
+              Download monthly CSV
             </button>
-          </article>
-        ))}
-      </section>
+            <button onClick={loadReports} disabled={busy}>
+              Refresh
+            </button>
+          </div>
+
+          {selectedMonth && (
+            <p>Showing {selectedMonth}. Undated activities are excluded.</p>
+          )}
+
+          <h3>Report history</h3>
+
+          {filteredReports.length === 0 && <p>No reports found.</p>}
+
+          {filteredReports.map(report => (
+            <article key={report.id} className="report-card">
+              <h3>{report.activity_name || `Report #${report.id}`}</h3>
+              <p>Activity date: {report.activity_date ?? 'Not recorded'}</p>
+              <div className="report-numbers">
+                <span>{report.visits ?? '—'} visits</span>
+                <span>{report.volunteers ?? '—'} volunteers</span>
+              </div>
+              <p><strong>Next action:</strong> {report.follow_up ?? 'Not recorded'}</p>
+              <p className="created">Created: {report.created_at} UTC</p>
+              <button
+                onClick={() => deleteSavedReport(report.id)}
+                disabled={busy}
+              >
+                Delete report
+              </button>
+            </article>
+          ))}
+        </section>
+      </div>
     </main>
   );
 }
