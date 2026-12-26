@@ -33,7 +33,9 @@ function App() {
   // Load saved reports
   const loadReports = useCallback(async () => {
     try {
-      const response = await fetch('/reports');
+      const response = await fetch('/reports', {
+        cache: 'no-store'
+      });
 
       if (!response.ok) {
         throw new Error('Failed to load reports');
@@ -206,7 +208,12 @@ function App() {
       const data = await response.json();
       setSavedId(data.id);
 
-      // Refresh the dashboard after saving
+      // Show the saved report if it falls outside the selected month.
+      if (selectedMonth && !result.report.activity_date?.startsWith(selectedMonth + '-')) {
+        setSelectedMonth('');
+      }
+
+      // Refresh the dashboard after saving.
       await loadReports();
     } catch (err) {
       setError(err.message);
@@ -446,20 +453,20 @@ function App() {
                 </div>
 
                 <div>
-  <label htmlFor="volunteer-hours">Volunteer hours</label>
-  <input
-    id="volunteer-hours"
-    type="number"
-    min="0"
-    step="any"
-    value={result.report.volunteer_hours ?? ''}
-    disabled={locked}
-    onChange={(e) => updateReport(
-      'volunteer_hours',
-      e.target.value === '' ? null : Number(e.target.value)
-    )}
-  />
-</div>
+                  <label htmlFor="volunteer-hours">Volunteer hours</label>
+                  <input
+                    id="volunteer-hours"
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={result.report.volunteer_hours ?? ''}
+                    disabled={locked}
+                    onChange={e => updateReport(
+                      'volunteer_hours',
+                      e.target.value === '' ? null : Number(e.target.value)
+                    )}
+                  />
+                </div>
               </div>
 
               <label htmlFor="follow-up">Follow-up action</label>
@@ -468,6 +475,25 @@ function App() {
                 value={result.report.follow_up ?? ''}
                 onChange={e => updateReport('follow_up', e.target.value)}
                 disabled={locked}
+              />
+              <label htmlFor="activity-summary">Activity summary</label>
+              <textarea
+                id="activity-summary"
+                rows={3}
+                maxLength={2000}
+                value={result.report.activity_summary ?? ''}
+                disabled={locked}
+                onChange={e => updateReport('activity_summary', e.target.value)}
+              />
+
+              <label htmlFor="outcome">Outcome</label>
+              <textarea
+                id="outcome"
+                rows={3}
+                maxLength={2000}
+                value={result.report.outcome ?? ''}
+                disabled={locked}
+                onChange={e => updateReport('outcome', e.target.value)}
               />
 
               <label className="review-confirmation">
@@ -542,10 +568,10 @@ function App() {
               <div className="report-numbers">
                 <span>{report.visits ?? '—'} visits</span>
                 <span>{report.volunteers ?? '—'} volunteers</span>
-                <p>
-  Volunteer hours: {report.volunteer_hours ?? 'Not recorded'}
-</p>
+                <span>{report.volunteer_hours ?? '—'} volunteer hours</span>
               </div>
+              <p><strong>Activity summary:</strong> {report.activity_summary ?? 'Not recorded'}</p>
+              <p><strong>Outcome:</strong> {report.outcome ?? 'Not recorded'}</p>
               <p><strong>Next action:</strong> {report.follow_up ?? 'Not recorded'}</p>
               <p className="created">Created: {report.created_at} UTC</p>
               <button
