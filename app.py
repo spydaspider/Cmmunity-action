@@ -21,6 +21,7 @@ class ReportResponse(BaseModel):
     follow_up: str | None
     activity_name: str | None = Field(default=None, max_length=120)
     activity_date: date | None = None
+    volunteer_hours: float | None = Field(default=None, ge=0)
 
 
 class TranscriptionResponse(BaseModel):

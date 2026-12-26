@@ -50,13 +50,20 @@ def extract_follow_up(transcript):
     )
     return match.group(1).strip() if match else None
 
-
+def extract_volunteer_hours(transcript):
+    match = re.search(
+        r"\b(\d+(?:\.\d+)?)\s+volunteer\s+hours?\b",
+        transcript,
+        re.IGNORECASE
+    )
+    return float(match.group(1)) if match else None
 def build_report(transcript):
     return {
         "visits": extract_visits(transcript),
         "volunteers": extract_volunteers(transcript),
         "follow_up": extract_follow_up(transcript),
-        "activity_name": extract_activity_name(transcript)
+        "activity_name": extract_activity_name(transcript),
+        "volunteer_hours": extract_volunteer_hours(transcript),
     }
 
 
@@ -101,7 +108,7 @@ def generate_monthly_csv(reports):
 
 
 if __name__ == "__main__":
-    transcript = "Community gardening section. We had 15 visits and 5 volunteers. Next action. Purchase gardening tools."
+    transcript = "Food distribution event. We had 24 visits and 6 volunteers. We recorded 18.5 volunteer hours. Next action: Order more food."
     report = build_report(transcript)
     print(report)
     print(generate_csv(report))
