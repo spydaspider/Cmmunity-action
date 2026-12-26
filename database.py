@@ -19,16 +19,19 @@ def save_report(report):
         cursor = conn.execute("""
             INSERT INTO reports (
                 visits, volunteers, follow_up,
-                activity_name, activity_date, volunteer_hours
+                activity_name, activity_date, volunteer_hours,
+                activity_summary, outcome
             )
-            VALUES (?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             report["visits"],
             report["volunteers"],
             report["follow_up"],
             report.get("activity_name"),
             report.get("activity_date"),
-            report.get("volunteer_hours")
+            report.get("volunteer_hours"),
+            report.get("activity_summary"),
+            report.get("outcome")
         ))
         return cursor.lastrowid
 def get_reports():
@@ -85,10 +88,25 @@ def add_volunteer_hours_column():
                 CHECK (volunteer_hours >= 0)
             """)
 
+def add_summary_and_outcome_columns():
+    with sqlite3.connect(DB_PATH) as conn:
+        columns = {
+            row[1] for row in conn.execute(
+                "PRAGMA table_info(reports)"
+            )
+        }
+
+        if "activity_summary" not in columns:
+            conn.execute("ALTER TABLE reports ADD COLUMN activity_summary TEXT")
+
+        if "outcome" not in columns:
+            conn.execute("ALTER TABLE reports ADD COLUMN outcome TEXT")
+
     
 if __name__ == "__main__":
     init_db()
     add_activity_name_column()
     add_activity_date_column()
     add_volunteer_hours_column()
+    add_summary_and_outcome_columns()
     print("Database updated successfully")

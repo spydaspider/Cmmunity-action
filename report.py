@@ -57,6 +57,14 @@ def extract_volunteer_hours(transcript):
         re.IGNORECASE
     )
     return float(match.group(1)) if match else None
+
+def extract_section(transcript, label):
+    pattern = (
+        rf"\b{re.escape(label)}\b\s*[:.,-]?\s*"
+        r"(.*?)(?=\b(?:activity summary|outcome|next action)\b|$)"
+    )
+    match = re.search(pattern, transcript, re.IGNORECASE | re.DOTALL)
+    return match.group(1).strip() or None if match else None
 def build_report(transcript):
     return {
         "visits": extract_visits(transcript),
@@ -64,6 +72,8 @@ def build_report(transcript):
         "follow_up": extract_follow_up(transcript),
         "activity_name": extract_activity_name(transcript),
         "volunteer_hours": extract_volunteer_hours(transcript),
+        "activity_summary": extract_section(transcript, "activity summary"),
+        "outcome": extract_section(transcript, "outcome"),
     }
 
 
@@ -85,9 +95,13 @@ def generate_monthly_csv(reports):
     output = io.StringIO()
 
     fields = [
-        "activity_date", "activity_name",
-        "visits", "volunteers", "follow_up"
-    ]
+    "activity_date",
+    "activity_name",
+    "visits",
+    "volunteers",
+    "volunteer_hours",
+    "follow_up"
+]
 
     writer = csv.DictWriter(output, fieldnames=fields)
     writer.writeheader()
@@ -108,7 +122,14 @@ def generate_monthly_csv(reports):
 
 
 if __name__ == "__main__":
-    transcript = "Food distribution event. We had 24 visits and 6 volunteers. We recorded 18.5 volunteer hours. Next action: Order more food."
+    transcript = (
+        "Food distribution event. "
+        "We had 24 visits and 6 volunteers. "
+        "We recorded 18.5 volunteer hours. "
+        "Activity summary: Distributed food parcels to local residents. "
+        "Outcome: 12 families received enough food for the weekend. "
+        "Next action: Order more food."
+    )
     report = build_report(transcript)
     print(report)
     print(generate_csv(report))
