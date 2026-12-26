@@ -444,6 +444,22 @@ function App() {
                     disabled={locked}
                   />
                 </div>
+
+                <div>
+  <label htmlFor="volunteer-hours">Volunteer hours</label>
+  <input
+    id="volunteer-hours"
+    type="number"
+    min="0"
+    step="any"
+    value={result.report.volunteer_hours ?? ''}
+    disabled={locked}
+    onChange={(e) => updateReport(
+      'volunteer_hours',
+      e.target.value === '' ? null : Number(e.target.value)
+    )}
+  />
+</div>
               </div>
 
               <label htmlFor="follow-up">Follow-up action</label>
@@ -526,6 +542,9 @@ function App() {
               <div className="report-numbers">
                 <span>{report.visits ?? '—'} visits</span>
                 <span>{report.volunteers ?? '—'} volunteers</span>
+                <p>
+  Volunteer hours: {report.volunteer_hours ?? 'Not recorded'}
+</p>
               </div>
               <p><strong>Next action:</strong> {report.follow_up ?? 'Not recorded'}</p>
               <p className="created">Created: {report.created_at} UTC</p>

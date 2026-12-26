@@ -90,4 +90,5 @@ if __name__ == "__main__":
     init_db()
     add_activity_name_column()
     add_activity_date_column()
+    add_volunteer_hours_column()
     print("Database updated successfully")
